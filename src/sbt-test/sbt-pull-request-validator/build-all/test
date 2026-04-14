@@ -20,6 +20,8 @@ $ exists target/ran
 
 > clean
 
+$ exec rm -rf target a/target
+
 # Now change a *.sbt file in the root project
 $ touch version.sbt
 $ exec git add .

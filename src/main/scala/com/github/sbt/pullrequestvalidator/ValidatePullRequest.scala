@@ -16,6 +16,7 @@ import java.util.regex.Pattern
 import org.kohsuke.github._
 import sbt.Keys._
 import sbt._
+import sbtcompat.PluginCompat
 
 import scala.collection.immutable
 import scala.sys.process._
@@ -76,15 +77,15 @@ object ValidatePullRequest extends AutoPlugin {
     lazy val prValidatorGithubRepository = settingKey[Option[String]](
       "Optional name of the repository where Pull Requests are created. Necessary for explicit 'enforced build all'"
     )
-    lazy val prValidatorGithubEnforcedBuildAll =
+    @transient lazy val prValidatorGithubEnforcedBuildAll =
       taskKey[Boolean]("Checks via GitHub API if comments included the PLS BUILD ALL keyword.")
     lazy val prValidatorTravisNonPrEnforcedBuildAll =
       taskKey[Boolean]("Checks whether this is a non PR build on Travis.")
     lazy val prValidatorEnforcedBuildAll = taskKey[Boolean]("Whether an enforced build all is done.")
 
     // determining touched dirs and projects
-    lazy val prValidatorChangedProjects = taskKey[Changes]("List of touched projects in this PR branch")
-    lazy val prValidatorProjectBuildTasks =
+    @transient lazy val prValidatorChangedProjects = taskKey[Changes]("List of touched projects in this PR branch")
+    @transient lazy val prValidatorProjectBuildTasks =
       taskKey[Seq[TaskKey[?]]]("The tasks that should be run, according to what has changed")
 
     // running validation
@@ -161,7 +162,7 @@ object ValidatePullRequest extends AutoPlugin {
       val buildAllMagicPhrase = prValidatorBuildAllKeyword.value
       val githubRepository = prValidatorGithubRepository.value
       val githubEndpoint = prValidatorGithubEndpoint.value
-      val githubCredentials = Credentials.forHost(credentials.value, githubEndpoint.getHost)
+      val githubCredentials = credentials.value
 
       pullRequestId.exists { prId =>
         log.info("Checking GitHub comments for PR validation options...")
@@ -170,8 +171,8 @@ object ValidatePullRequest extends AutoPlugin {
           import scala.collection.JavaConverters._
           val gh = {
             val builder = GitHubBuilder.fromEnvironment().withEndpoint(githubEndpoint.toString)
-            githubCredentials match {
-              case Some(creds) => builder.withOAuthToken(creds.passwd).build()
+            PluginCompat.credentialForHost(githubCredentials, githubEndpoint.getHost).map(_.passwd) match {
+              case Some(token) => builder.withOAuthToken(token).build()
               case _           => builder.build()
             }
           }
@@ -291,7 +292,7 @@ object ValidatePullRequest extends AutoPlugin {
         Seq()
       }
     },
-    prValidatorTasks := Seq(Test / test),
+    prValidatorTasks := PrValidatorCompat.defaultValidationTasks,
     prValidatorBuildAllTasks := prValidatorTasks.value,
     prValidatorEnforcedBuildAllTasks := prValidatorBuildAllTasks.value,
     validatePullRequest := Def.taskDyn {

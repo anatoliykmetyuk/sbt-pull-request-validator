@@ -5,11 +5,11 @@ lazy val d = project.in(file("d")).settings(commonSettings)
 
 lazy val root = project.in(file(".")).settings(commonSettings).aggregate(a, b, c, d)
 
-val detectRun = taskKey[Unit]("")
-val detectRunAll = taskKey[Unit]("")
+@transient val detectRun = taskKey[Unit]("")
+@transient val detectRunAll = taskKey[Unit]("")
 def commonSettings = Seq(
   detectRun := {
-    val targetFile = target.value / "ran"
+    val targetFile = (ThisProject / baseDirectory).value / "target" / "ran"
     IO.write(targetFile, "Test ran")
   },
   prValidatorTasks := Seq(detectRun)
@@ -17,8 +17,8 @@ def commonSettings = Seq(
 ThisBuild / prValidatorTargetBranch := "targetBranch"
 ThisBuild / prValidatorTravisNonPrEnforcedBuildAll := false
 
-ThisBuild / validatePullRequest / includeFilter := (GlobFilter("*.include")
-  || ValidatePullRequest.PathGlobFilter("**/inc/*")) || ValidatePullRequest.PathGlobFilter("a/include/this")
+ThisBuild / validatePullRequest / includeFilter := (GlobFilter("*.include") ||
+  ValidatePullRequest.PathGlobFilter("**/inc/*")) || ValidatePullRequest.PathGlobFilter("a/include/this")
 
 ThisBuild / validatePullRequest / excludeFilter := (ValidatePullRequest.PathGlobFilter("**/exclude/*") ||
   ValidatePullRequest.PathGlobFilter("b/dont.include"))

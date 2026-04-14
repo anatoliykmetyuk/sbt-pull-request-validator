@@ -1,5 +1,3 @@
-name := "root-project"
-
 lazy val a = project
   .in(file("modules/a"))
   .settings(commonSettings)
@@ -15,12 +13,12 @@ lazy val d = project
   .dependsOn(a)
   .settings(commonSettings)
 
-lazy val root = project.in(file(".")).settings(commonSettings).aggregate(a, b, c, d)
+lazy val root = project.in(file(".")).settings(name := "root-project", commonSettings).aggregate(a, b, c, d)
 
-val detectRun = taskKey[Unit]("")
+@transient val detectRun = taskKey[Unit]("")
 def commonSettings = Seq(
   detectRun := {
-    val targetFile = target.value / "ran"
+    val targetFile = (ThisProject / baseDirectory).value / "target" / "ran"
     IO.write(targetFile, "Test ran")
   },
   prValidatorTasks := Seq(detectRun)
